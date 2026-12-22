@@ -22,14 +22,29 @@ onReady(() => {
   initImageFallback();
   initBrokenImages();
   renderDynamicTours();
-  const status=document.createElement('div');status.style.cssText='max-width:1120px;margin:12px auto;padding:10px 20px;color:var(--text);font-size:13px;border:1px solid #d5ddcf;border-radius:8px';
-  status.textContent=TL.loadError?'Учебная версия · База недоступна: '+TL.loadError:'Учебная версия · Supabase подключён, '+TL.departures.length+' выездов с сервера · реальные заказы и оплата отключены';
-  const main=document.querySelector('header.header');if(main)main.insertAdjacentElement('afterend',status);
+  syncCatalogPrices();
+
+
 
   initSearchForm();
   initLoadMoreReviews();
 });
 
+function syncCatalogPrices(){
+ const data=window.TOURS||{};
+ document.querySelectorAll('.tour-card').forEach(card=>{
+  const link=card.matches('a[href*="tour.html?id="]')?card:card.querySelector('a[href*="tour.html?id="]');
+  const price=card.querySelector('.tour-card-price strong');if(!link||!price)return;
+  const slug=new URL(link.href,location.href).searchParams.get('id');const t=data[slug];
+  price.textContent=t?'от '+Number(t.price).toLocaleString('ru-RU')+' ₽':'Цена недоступна';
+ });
+ const hero=document.querySelector('.hero-card-left strong');if(hero){const t=data['madeira-ocean-laurel'];hero.textContent=t?'от '+Number(t.price).toLocaleString('ru-RU')+' ₽':'Цена недоступна'}
+ const num=document.querySelectorAll('.hero-stats span');if(num.length>=3){
+  num[0].textContent=new Set(TL.departures.map(d=>d.tour.destination.country.name)).size+' стран';
+  num[1].textContent=TL.departures.length+' туров';
+  num[2].textContent='4 сезона';
+ }
+}
 function renderDynamicTours(){
   const allToursEl=document.getElementById('all-tours');
   if(allToursEl){
@@ -83,12 +98,12 @@ function initModals(){
   const html=`
   <div class="modal-overlay" id="modal-booking"><div class="modal">
     <button class="modal-close">×</button>
-    <h3>Учебная заявка на тур</h3><p>Выберите дату из общей базы. Это не реальная покупка.</p>
+    <h3>Заявка на тур</h3><p>Выберите тур, дату выезда и количество гостей.</p>
     <form data-form="booking"><div class="form-group"><label>Тур и дата выезда</label><select name="departure" required></select></div><div class="form-group"><label>Гостей</label><input type="number" name="guests" value="1" min="1" max="10" required></div><button type="submit" class="btn btn-primary" style="width:100%;">Сохранить заявку</button></form>
   </div></div>
   <div class="modal-overlay" id="modal-callback"><div class="modal">
     <button class="modal-close">×</button>
-    <h3>Обратный звонок</h3><p>Учебная заявка, реальный звонок не выполняется.</p>
+    <h3>Обратный звонок</h3><p>Оставьте обращение. Реальный звонок в демоверсии недоступен.</p>
     <form data-form="callback">
       <div class="form-group"><label>Ваше имя</label><input type="text" name="name" required></div>
       <div class="form-group"><label>Телефон</label><input type="tel" name="phone" placeholder="+7 (___) ___-__-__" required></div>
@@ -97,7 +112,7 @@ function initModals(){
   </div></div>
   <div class="modal-overlay" id="modal-tour"><div class="modal">
     <button class="modal-close">×</button>
-    <h3>Учебная заявка на тур</h3><p>Выберите дату из общей базы. Это не реальная покупка.</p>
+    <h3>Заявка на тур</h3><p>Выберите тур, дату выезда и количество гостей.</p>
     <form data-form="tour"><div class="form-group"><label>Тур и дата выезда</label><select name="departure" required></select></div><div class="form-group"><label>Гостей</label><input type="number" name="guests" value="1" min="1" max="10" required></div><button type="submit" class="btn btn-primary" style="width:100%;">Сохранить заявку</button></form>
   </div></div>`;
   document.body.insertAdjacentHTML('beforeend',html);
@@ -128,7 +143,7 @@ function initForms(){
    if(type==='booking'||type==='tour')id=await TL.booking(data.get('departure'),data.get('guests'));
    else {const kind=['contact','callback','review','resume','cta'].includes(type)?type:'contact';const message=[...data.entries()].map(([k,v])=>k+': '+String(v)).join('｜').slice(0,2000);id=await TL.inquiry(kind,message)}
    form.reset();const modal=form.closest('.modal-overlay');if(modal){modal.classList.remove('open');document.body.style.overflow=''}
-   showToast('✓ Учебная заявка № '+id+' сохранена в общей базе');
+   showToast('✓ Заявка № '+id+' сохранена');
   }catch(err){showToast('Не сохранено: '+err.message)}finally{btn.disabled=false;btn.textContent=old}
  });
 }
